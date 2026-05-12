@@ -1,0 +1,66 @@
+{
+  "enabled": true,
+  "processing_mode": "feature_by_feature_raster_outputs",
+  "unit_interpretation": "边界 SHP 中每个面要素被视为一个处理单元。上传乡镇边界时即为按乡镇依次处理。",
+  "output_format_policy": {
+    "candidate_regions": "GeoTIFF raster outputs, no candidate region GeoJSON is generated.",
+    "candidate_points": "Lightweight JSON in standard/amap coordinate variants.",
+    "web_display": "Transparent PNG previews generated from candidate GeoTIFF rasters."
+  },
+  "method": {
+    "priority": [
+      "一级：裸地主导候选区",
+      "二级：裸地-草地组合候选区",
+      "三级：草地备选区"
+    ],
+    "filters": {
+      "minimum_area": "按候选类型分别设置",
+      "minimum_core_width_m": 91.0,
+      "minimum_core_area_ha": 0.5,
+      "maximum_aspect_ratio": 2.0,
+      "minimum_combo_bare_ratio": 0.15
+    },
+    "point_rule": "优先裸地内部最大内切点；无可用裸地时取区域最大内切点。",
+    "priority_raster_policy": "priority_level raster keeps bare > combo > grass in overlapping cells."
+  },
+  "metric_crs": "EPSG:32645",
+  "pixel_metric_estimation": {
+    "pixel_width_m": 7.145469950745878,
+    "pixel_height_m": 9.98224249494936,
+    "pixel_area_ha": 0.007132781378871921
+  },
+  "unit_summary": {
+    "total_units": 20,
+    "completed_units": 20,
+    "skipped_units": 0
+  },
+  "counts_by_type": {
+    "bare": 399,
+    "combo": 269,
+    "grass": 750
+  },
+  "region_count": 1418,
+  "point_count": 1418,
+  "rasters": {
+    "priority_level": "candidate_priority_level.tif",
+    "priority_id": "candidate_priority_id.tif",
+    "bare_region_id": "candidate_bare_region_id.tif",
+    "combo_region_id": "candidate_combo_region_id.tif",
+    "grass_region_id": "candidate_grass_region_id.tif"
+  },
+  "outputs": {
+    "candidate_points_json": "candidate_points.json",
+    "summary_csv": "candidate_sites_summary.csv",
+    "township_processing_report_csv": "township_processing_report.csv",
+    "preview_png_count": 3
+  },
+  "parameters": {
+    "min_bare_area_ha": 1.01,
+    "min_combo_area_ha": 1.01,
+    "min_grass_area_ha": 1.01,
+    "min_core_width_m": 91.0,
+    "min_core_area_ha": 0.5,
+    "max_aspect_ratio": 2.0,
+    "min_combo_bare_ratio": 0.15
+  }
+}

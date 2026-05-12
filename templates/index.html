@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>GLC_FCS10 边界内覆盖物展示</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/ol@10.9.0/ol.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<div class="layout">
+    <aside class="sidebar">
+        <section class="card">
+            <h1>GLC_FCS10 分类覆盖展示</h1>
+            <p class="muted">
+                在网页中选择 TIF、QML 和边界 ZIP。系统会按边界裁剪预览，并为边界内出现的类别生成可开关图层。
+            </p>
+        </section>
+
+        <section class="card">
+            <div class="section-title">
+                <h2>底图切换</h2>
+            </div>
+            <div class="basemap-switcher" id="basemapSwitcher">
+                <label class="basemap-option">
+                    <input type="radio" name="basemap" value="amap" checked>
+                    <span>高德标准</span>
+                </label>
+                <label class="basemap-option">
+                    <input type="radio" name="basemap" value="arcgis_topo">
+                    <span>ArcGIS 地形</span>
+                </label>
+                <label class="basemap-option">
+                    <input type="radio" name="basemap" value="arcgis_imagery">
+                    <span>ArcGIS 影像</span>
+                </label>
+            </div>
+            <p class="muted map-note">
+                切换到高德底图时使用高德显示纠偏；切换到 ArcGIS 底图时使用标准坐标显示。
+            </p>
+        </section>
+
+        <section class="card">
+            <form id="uploadForm">
+                <label class="field">
+                    <span>1. 分类 TIF，可多选</span>
+                    <input type="file" name="tifs" accept=".tif,.tiff" multiple required>
+                </label>
+
+                <label class="field">
+                    <span>2. QML 样式文件</span>
+                    <input type="file" name="qml" accept=".qml,.xml" required>
+                </label>
+
+                <label class="field">
+                    <span>3. 边界 Shapefile ZIP</span>
+                    <input type="file" name="boundary_zip" accept=".zip" required>
+                </label>
+
+                <div class="tips">
+                    ZIP 至少包含 .shp、.shx、.dbf、.prj。
+                    若要按乡镇依次筛选，请上传“乡镇边界”压缩包，且每个乡镇为一个面要素；
+                    若仅上传单一县界，将退化为单个处理单元。
+                </div>
+
+                <div class="grid2">
+                    <label class="field">
+                        <span>最大预览边长</span>
+                        <input type="number" name="max_preview_size" value="5000" min="800" max="12000">
+                    </label>
+
+                    <label class="field">
+                        <span>忽略值</span>
+                        <input type="text" name="ignore_values" value="0">
+                    </label>
+                </div>
+
+                <div class="tips">
+                    预览边长越大越清晰，也越耗内存。GLC_FCS10 通常可先用 4000–6000。
+                    忽略值常用 0；多个值用英文逗号分隔。
+                </div>
+
+                <label class="analysis-check">
+                    <input type="checkbox" name="generate_analysis" checked>
+                    <span>同时生成分析级裁剪 GeoTIFF，用于后续选址规划</span>
+                </label>
+
+                <label class="analysis-check candidate-check">
+                    <input type="checkbox" name="generate_candidates" checked>
+                    <span>按乡镇 / 边界要素依次筛选大块裸地、草地及裸地-草地组合区；候选区保留为 GeoTIFF，候选点输出为 JSON</span>
+                </label>
+
+                <div class="candidate-params">
+                    <h3>候选区筛选参数</h3>
+                    <div class="grid2">
+                        <label class="field">
+                            <span>裸地区最小面积（ha）</span>
+                            <input type="number" name="min_bare_area_ha" value="5" min="0.01" step="0.1">
+                        </label>
+                        <label class="field">
+                            <span>组合区最小面积（ha）</span>
+                            <input type="number" name="min_combo_area_ha" value="10" min="0.01" step="0.1">
+                        </label>
+                        <label class="field">
+                            <span>草地区最小面积（ha）</span>
+                            <input type="number" name="min_grass_area_ha" value="20" min="0.01" step="0.1">
+                        </label>
+                        <label class="field">
+                            <span>最小核心宽度（m）</span>
+                            <input type="number" name="min_core_width_m" value="150" min="1" step="10">
+                        </label>
+                        <label class="field">
+                            <span>最小核心区面积（ha）</span>
+                            <input type="number" name="min_core_area_ha" value="0.5" min="0" step="0.1">
+                        </label>
+                        <label class="field">
+                            <span>最大长宽比</span>
+                            <input type="number" name="max_aspect_ratio" value="5" min="1" step="0.1">
+                        </label>
+                        <label class="field">
+                            <span>组合区最小裸地占比</span>
+                            <input type="number" name="min_combo_bare_ratio" value="0.15" min="0" max="1" step="0.01">
+                        </label>
+                    </div>
+                    <div class="tips compact-tip">
+                        先按面积、核心宽度与长宽比过滤，再对通过初筛的斑块矢量化，兼顾效率与结果质量。
+                    </div>
+                </div>
+
+                <button id="processBtn" type="submit">上传并生成预览</button>
+            </form>
+
+            <div id="status" class="status idle">等待选择数据。</div>
+        </section>
+
+        <section class="card">
+            <div class="section-title">
+                <h2>类别控制</h2>
+                <div class="mini-actions">
+                    <button type="button" id="showAllBtn" disabled>全显</button>
+                    <button type="button" id="hideAllBtn" disabled>全隐</button>
+                </div>
+            </div>
+
+            <label class="opacity-row">
+                <span>覆盖层整体透明度</span>
+                <div class="range-wrap">
+                    <input id="opacityRange" type="range" min="0" max="1" step="0.05" value="0.85" disabled>
+                    <strong id="opacityValue">85%</strong>
+                </div>
+            </label>
+
+            <div id="summary" class="summary muted">尚未处理数据。</div>
+            <div id="layerControl" class="layer-control"></div>
+        </section>
+
+        <section class="card">
+            <h2>选址规划数据</h2>
+            <div id="analysisReadyBox" class="analysis-ready muted">
+                尚未生成分析级成果。
+            </div>
+        </section>
+        <section class="card">
+            <div class="section-title">
+                <h2>候选区筛选结果</h2>
+                <div class="mini-actions">
+                    <button type="button" id="candidateRegionsToggleBtn" disabled>隐藏候选区</button>
+                    <button type="button" id="candidatePointsToggleBtn" disabled>隐藏候选点</button>
+                </div>
+            </div>
+            <div id="candidateReadyBox" class="candidate-ready muted">
+                尚未生成裸地 / 草地候选区栅格成果。
+            </div>
+        </section>
+
+        <section class="card">
+            <h2>说明</h2>
+            <ul class="notes">
+                <li>底图支持高德标准、ArcGIS 地形和 ArcGIS 影像三种切换。</li>
+                <li>高德底图使用显示纠偏；ArcGIS 底图使用标准坐标范围。</li>
+                <li>页面中的像元数与占比基于 Web 预览数组，适合快速梳理类别，不等同于全分辨率精确面积统计。</li>
+                <li>候选区筛选使用全分辨率分类栅格，重点识别裸地、草地及二者组合形成的大块适宜区域。</li>
+            </ul>
+        </section>
+    </aside>
+
+    <main id="map"></main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/ol@10.9.0/dist/ol.js"></script>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

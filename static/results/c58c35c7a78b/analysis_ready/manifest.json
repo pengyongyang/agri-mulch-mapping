@@ -1,0 +1,51 @@
+{
+  "format_assessment": {
+    "analysis_ready": true,
+    "reason": "后续选址规划需保留分类编码、空间参考与精确边界；该目录已输出全分辨率 GeoTIFF 和标准 WGS84 边界。"
+  },
+  "raster": {
+    "path": "landcover_clipped_fullres.tif",
+    "dtype": "int32",
+    "nodata": -999999,
+    "crs": "EPSG:4326",
+    "width": 10893,
+    "height": 21483,
+    "bounds_native_crs": [
+      85.57708706960778,
+      43.40158728088385,
+      86.55562190859918,
+      45.33143800575782
+    ],
+    "categorical": true
+  },
+  "boundary": {
+    "path": "boundary_wgs84.geojson",
+    "crs": "EPSG:4326",
+    "display_shift_applied": false
+  },
+  "statistics": {
+    "path": "class_statistics_fullres.csv",
+    "basis": "full_resolution clipped categorical raster",
+    "valid_pixel_count": 128276990
+  },
+  "inputs": {
+    "ignore_values": [
+      0
+    ],
+    "generate_candidates": true,
+    "candidate_parameters": {
+      "min_bare_area_ha": 2.01,
+      "min_combo_area_ha": 6.01,
+      "min_grass_area_ha": 2.01,
+      "min_core_width_m": 91.0,
+      "min_core_area_ha": 0.5,
+      "max_aspect_ratio": 5.0,
+      "min_combo_bare_ratio": 0.15
+    }
+  },
+  "candidate_screening": {
+    "enabled": true,
+    "region_count": 2389,
+    "point_count": 2389
+  }
+}
