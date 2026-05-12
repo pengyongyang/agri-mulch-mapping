@@ -1,0 +1,25 @@
+# Python 缓存
+__pycache__/
+*.py[cod]
+*.pyc
+*.pyo
+
+# 数据目录（包括 uploads, static, results 等）
+data/
+
+# 虚拟环境（如有）
+venv/
+env/
+ENV/
+.venv
+
+# IDE 及系统文件
+.vscode/
+.idea/
+.DS_Store
+*.swp
+*.swo
+
+# 日志或临时文件
+*.log
+*.tmp
